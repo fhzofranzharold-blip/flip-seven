@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Flip Seven – Marcador</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #0d0d0f;
+      --surface:  #16171c;
+      --card:     #1c1e26;
+      --border:   #2a2c38;
+      --accent:   #e63e3e;
+      --accentDim:#8b1a1a;
+      --gold:     #f5c842;
+      --green:    #2ecc71;
+      --text:     #f0f0f4;
+      --muted:    #7a7d8e;
+      --inputBg:  #111318;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, 'Times New Roman', serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px 0 48px;
+      overflow-x: hidden;
+      position: relative;
+    }
+    body::before, body::after {
+      content: '7';
+      position: fixed;
+      font-weight: 900;
+      pointer-events: none;
+      user-select: none;
+      line-height: 1;
+      z-index: 0;
+    }
+    body::before { top: -60px; right: -40px; font-size: 280px; color: rgba(230,62,62,0.04); }
+    body::after  { bottom: -80px; left: -50px; font-size: 320px; color: rgba(245,200,66,0.03); }
+
+    #app { width: 100%; max-width: 420px; padding: 0 12px; position: relative; z-index: 1; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    }
+
+    /* ── SETUP ── */
+    .logo-row { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+    .logo-card {
+      width: 52px; height: 72px; background: var(--accent);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-size: 36px; font-weight: 900; color: #fff;
+      box-shadow: 0 4px 16px rgba(230,62,62,0.4); flex-shrink: 0;
+    }
+    h1.title { font-size: 26px; font-weight: 900; letter-spacing: 3px; }
+    p.subtitle { font-size: 12px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+    label.section-label {
+      display: block; font-size: 11px; color: var(--muted);
+      letter-spacing: 2px; text-transform: uppercase;
+      margin-bottom: 10px; margin-top: 20px;
+    }
+
+    .round-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .round-btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); font-size: 14px;
+      cursor: pointer; font-family: Georgia, serif; transition: all .15s;
+    }
+    .round-btn.active { background: var(--accentDim); border-color: var(--accent); color: #fff; }
+    .round-custom {
+      width: 60px; padding: 8px 10px; background: var(--inputBg);
+      border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 14px; text-align: center; font-family: Georgia, serif;
+    }
+
+    .player-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .player-chip {
+      padding: 8px 14px; border-radius: 24px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); font-size: 13px;
+      cursor: pointer; font-family: Georgia, serif; transition: all .15s;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .player-chip.selected { background: var(--accentDim); border-color: var(--accent); color: #fff; }
+
+    .add-row { display: flex; gap: 8px; margin-top: 8px; }
+    .add-input {
+      flex: 1; padding: 10px 14px; background: var(--inputBg);
+      border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-size: 14px; font-family: Georgia, serif;
+    }
+    .add-btn {
+      width: 42px; height: 42px; border-radius: 10px; border: none;
+      background: var(--accent); color: #fff; font-size: 22px;
+      cursor: pointer; flex-shrink: 0;
+    }
+
+    .sel-count { text-align: center; color: var(--muted); font-size: 12px; margin: 10px 0 6px; }
+
+    .primary-btn {
+      width: 100%; padding: 14px; margin-top: 20px;
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 12px; font-size: 15px; font-weight: 700;
+      cursor: pointer; letter-spacing: .5px; font-family: Georgia, serif;
+      box-shadow: 0 4px 20px rgba(230,62,62,0.35); transition: opacity .15s;
+    }
+    .primary-btn:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+
+    /* ── GAME ── */
+    .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .round-label { font-size: 11px; color: var(--muted); letter-spacing: 2px; margin-right: 8px; text-transform: uppercase; }
+    .round-num   { font-size: 32px; font-weight: 900; color: var(--accent); }
+    .round-of    { font-size: 16px; color: var(--muted); margin-left: 2px; }
+    .end-btn {
+      padding: 8px 14px; border-radius: 8px;
+      border: 1px solid var(--accentDim); background: transparent;
+      color: var(--accent); font-size: 13px; cursor: pointer; font-family: Georgia, serif;
+    }
+
+    .progress-bar { height: 4px; background: var(--border); border-radius: 2px; margin-bottom: 20px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s ease; }
+
+    .instr-text { font-size: 13px; color: var(--muted); margin-bottom: 16px; text-align: center; }
+
+    .score-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; }
+    .score-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border-radius: 10px;
+      padding: 10px 14px; border: 1px solid var(--border);
+    }
+    .score-player-info { display: flex; align-items: center; gap: 8px; flex: 1; }
+    .score-suit { font-size: 16px; color: var(--accent); }
+    .score-name { font-size: 14px; color: var(--text); font-weight: 600; }
+    .score-input {
+      width: 64px; padding: 8px; background: var(--inputBg);
+      border: 1px solid var(--border); border-radius: 8px;
+      color: var(--gold); font-size: 16px; text-align: center;
+      font-family: Georgia, serif; font-weight: 700;
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.75);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 50; padding: 20px;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 24px;
+      max-width: 340px; width: 100%; text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,.8);
+    }
+    .modal-icon  { font-size: 36px; margin-bottom: 12px; }
+    .modal-title { font-size: 20px; color: var(--text); font-weight: 700; margin-bottom: 10px; }
+    .modal-text  { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+    .modal-btns  { display: flex; gap: 10px; }
+    .cancel-btn {
+      flex: 1; padding: 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text); font-size: 14px; cursor: pointer; font-family: Georgia, serif;
+    }
+    .confirm-btn {
+      flex: 1; padding: 12px; border-radius: 10px; border: none;
+      background: var(--accent); color: #fff; font-size: 14px;
+      font-weight: 700; cursor: pointer; font-family: Georgia, serif;
+    }
+
+    /* ── RESULTS ── */
+    .results-header { text-align: center; margin-bottom: 24px; }
+    .trophy-big     { font-size: 40px; display: block; }
+    .results-title  { font-size: 22px; font-weight: 900; letter-spacing: 2px; margin: 6px 0 4px; }
+    .results-sub    { font-size: 12px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+    .results-table  { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 20px; }
+    .t-row          { display: flex; align-items: center; padding: 10px; border-bottom: 1px solid var(--border); gap: 4px; }
+    .t-header       { background: #12131a; padding: 8px 10px; }
+    .t-even         { background: rgba(255,255,255,0.015); }
+    .t-winner       { background: rgba(245,200,66,0.07); border-left: 3px solid var(--gold); }
+    .t-pos          { width: 28px; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .t-name         { flex: 1; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .t-round        { width: 30px; text-align: center; font-size: 10px; color: var(--muted); }
+    .t-total-h      { width: 44px; text-align: right; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .td-pos         { width: 28px; font-size: 14px; text-align: center; }
+    .td-name        { flex: 1; font-size: 13px; color: var(--text); font-weight: 600; }
+    .td-round       { width: 30px; text-align: center; font-size: 12px; color: var(--muted); }
+    .td-round.zero  { color: var(--accent); font-weight: 700; background: rgba(230,62,62,0.12); border-radius: 4px; }
+    .td-total       { width: 44px; text-align: right; font-size: 14px; font-weight: 700; color: var(--text); }
+    .td-total.winner-total { color: var(--gold); }
+
+    /* ── ZERO SECTION ── */
+    .zero-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 4px; }
+    .zero-title   { font-size: 16px; color: var(--text); font-weight: 700; margin-bottom: 4px; }
+    .zero-desc    { font-size: 11px; color: var(--muted); letter-spacing: .5px; margin-bottom: 14px; }
+    .zero-list    { display: flex; flex-direction: column; gap: 8px; }
+    .zero-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+    }
+    .zero-row.top { border-color: var(--accent); background: rgba(230,62,62,0.06); }
+    .zero-rank    { font-size: 13px; color: var(--muted); width: 16px; flex-shrink: 0; }
+    .zero-name    { font-size: 13px; color: var(--text); flex: 1; }
+    .zero-bubbles { display: flex; gap: 4px; flex-wrap: wrap; }
+    .zero-bubble  {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accentDim); color: #fff; font-size: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700;
+    }
+    .none-text    { font-size: 11px; color: var(--muted); font-style: italic; }
+    .zero-count   { font-size: 14px; font-weight: 700; color: var(--accent); min-width: 24px; text-align: right; }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { opacity: 1; }
+    input::placeholder { color: var(--muted); }
+    input { outline: none; }
+    input:focus { border-color: var(--accent) !important; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════ SETUP ══════ -->
+  <div id="screen-setup" class="card">
+    <div class="logo-row">
+      <div class="logo-card">7</div>
+      <div>
+        <h1 class="title">FLIP SEVEN</h1>
+        <p class="subtitle">Marcador de partida</p>
+      </div>
+    </div>
+
+    <label class="section-label">Número de rondas</label>
+    <div class="round-row">
+      <button class="round-btn" onclick="setRounds(3)">3</button>
+      <button class="round-btn" onclick="setRounds(5)">5</button>
+      <button class="round-btn" onclick="setRounds(7)">7</button>
+      <button class="round-btn" onclick="setRounds(10)">10</button>
+      <input id="round-custom" class="round-custom" type="number" min="1" max="30" value="5"
+             oninput="setRoundsCustom(this.value)" />
+    </div>
+
+    <label class="section-label">Selecciona jugadores</label>
+    <div id="player-grid" class="player-grid"></div>
+
+    <div class="add-row">
+      <input id="new-player-input" class="add-input" placeholder="Nuevo jugador…"
+             onkeydown="if(event.key==='Enter') addNewPlayer()" />
+      <button class="add-btn" onclick="addNewPlayer()">+</button>
+    </div>
+
+    <p id="sel-count" class="sel-count hidden"></p>
+
+    <button id="start-btn" class="primary-btn" onclick="startGame()" disabled>¡Comenzar partida!</button>
+  </div>
+
+  <!-- ══════ GAME ══════ -->
+  <div id="screen-game" class="card hidden">
+    <div class="game-header">
+      <div>
+        <span class="round-label">RONDA</span>
+        <span id="round-num" class="round-num">1</span>
+        <span id="round-of" class="round-of">/ 5</span>
+      </div>
+      <button class="end-btn" onclick="askEndGame()">Terminar</button>
+    </div>
+
+    <div class="progress-bar">
+      <div id="progress-fill" class="progress-fill" style="width:0%"></div>
+    </div>
+
+    <p class="instr-text">Ingresa los puntos de esta ronda:</p>
+    <div id="score-list" class="score-list"></div>
+
+    <button id="next-btn" class="primary-btn" onclick="saveRound()">Siguiente ronda →</button>
+
+    <!-- End confirm modal -->
+    <div id="end-modal" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-icon">⚠️</div>
+        <h3 class="modal-title">¿Terminar partida?</h3>
+        <p id="end-modal-text" class="modal-text"></p>
+        <div class="modal-btns">
+          <button class="cancel-btn" onclick="closeEndModal()">Cancelar</button>
+          <button class="confirm-btn" onclick="confirmEnd()">Sí, terminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ RESULTS ══════ -->
+  <div id="screen-results" class="card hidden">
+    <div class="results-header">
+      <span class="trophy-big">🏆</span>
+      <h2 class="results-title">Resultados finales</h2>
+      <p id="results-sub" class="results-sub"></p>
+    </div>
+
+    <div id="results-table" class="results-table"></div>
+    <div id="zero-section" class="zero-section"></div>
+
+    <button class="primary-btn" onclick="resetAll()">Nueva partida</button>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const SUITS = ['♠','♥','♦','♣'];
+const DEFAULT_PLAYERS = ['Jero','Yamile','Mayra','Victor','Teffa','Harold'];
+
+let allPlayers      = [...DEFAULT_PLAYERS];
+let selectedPlayers = [];
+let suitMap         = {};
+let totalRounds     = 5;
+let currentRound    = 0;
+let scores          = {};   // { name: [r0, r1, ...] }
+let roundInput      = {};   // { name: string }
+let gameEnded       = false;
+
+// assign random suits
+DEFAULT_PLAYERS.forEach(p => { suitMap[p] = SUITS[Math.floor(Math.random()*4)]; });
+const getSuit = n => suitMap[n] || '★';
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+const totalFor = p => (scores[p]||[]).reduce((s,v) => s + Number(v||0), 0);
+const zeroCount = (p, rounds) => (scores[p]||[]).slice(0,rounds).filter(v=>Number(v)===0).length;
+
+const $ = id => document.getElementById(id);
+const show = id => $(id).classList.remove('hidden');
+const hide = id => $(id).classList.add('hidden');
+
+function showScreen(name) {
+  ['setup','game','results'].forEach(s => {
+    const el = $('screen-'+s);
+    s === name ? el.classList.remove('hidden') : el.classList.add('hidden');
+  });
+}
+
+// ── SETUP ─────────────────────────────────────────────────────────────────────
+function renderPlayerGrid() {
+  const grid = $('player-grid');
+  grid.innerHTML = '';
+  allPlayers.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'player-chip' + (selectedPlayers.includes(p) ? ' selected' : '');
+    btn.innerHTML = `<span>${getSuit(p)}</span> ${p}`;
+    btn.onclick = () => togglePlayer(p);
+    grid.appendChild(btn);
+  });
+  updateSelCount();
+}
+
+function togglePlayer(p) {
+  if (selectedPlayers.includes(p)) {
+    selectedPlayers = selectedPlayers.filter(x => x !== p);
+  } else {
+    selectedPlayers.push(p);
+  }
+  renderPlayerGrid();
+}
+
+function updateSelCount() {
+  const n = selectedPlayers.length;
+  const el = $('sel-count');
+  if (n > 0) {
+    el.textContent = `${n} jugador${n!==1?'es':''} seleccionado${n!==1?'s':''}`;
+    show('sel-count');
+  } else {
+    hide('sel-count');
+  }
+  $('start-btn').disabled = n < 2;
+}
+
+function setRounds(n) {
+  totalRounds = n;
+  $('round-custom').value = n;
+  document.querySelectorAll('.round-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === n);
+  });
+}
+
+function setRoundsCustom(val) {
+  const n = parseInt(val);
+  if (isNaN(n) || n < 1) return;
+  totalRounds = n;
+  document.querySelectorAll('.round-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === n);
+  });
+}
+
+function addNewPlayer() {
+  const input = $('new-player-input');
+  const name = input.value.trim();
+  if (!name || allPlayers.includes(name)) { input.value=''; return; }
+  suitMap[name] = SUITS[Math.floor(Math.random()*4)];
+  allPlayers.push(name);
+  selectedPlayers.push(name);
+  input.value = '';
+  renderPlayerGrid();
+}
+
+// ── GAME ──────────────────────────────────────────────────────────────────────
+function startGame() {
+  if (selectedPlayers.length < 2) return;
+  scores = {};
+  selectedPlayers.forEach(p => { scores[p] = Array(totalRounds).fill(0); });
+  currentRound = 0;
+  gameEnded = false;
+  renderGameScreen();
+  showScreen('game');
+}
+
+function renderGameScreen() {
+  $('round-num').textContent = currentRound + 1;
+  $('round-of').textContent  = '/ ' + totalRounds;
+  $('progress-fill').style.width = (currentRound / totalRounds * 100) + '%';
+  $('next-btn').textContent = (currentRound + 1 >= totalRounds)
+    ? 'Ver resultados finales →' : 'Siguiente ronda →';
+
+  // build score inputs
+  const list = $('score-list');
+  list.innerHTML = '';
+  roundInput = {};
+  selectedPlayers.forEach(p => {
+    roundInput[p] = '';
+    const row = document.createElement('div');
+    row.className = 'score-row';
+    row.innerHTML = `
+      <div class="score-player-info">
+        <span class="score-suit">${getSuit(p)}</span>
+        <span class="score-name">${p}</span>
+      </div>
+      <input class="score-input" type="number" min="0" placeholder="0"
+             id="input-${p.replace(/\s/g,'_')}"
+             oninput="roundInput['${p}']=this.value" />
+    `;
+    list.appendChild(row);
+  });
+}
+
+function saveRound() {
+  selectedPlayers.forEach(p => {
+    const raw = roundInput[p];
+    const val = (raw === '' || raw === undefined || isNaN(Number(raw))) ? 0 : Number(raw);
+    scores[p][currentRound] = val;
+  });
+
+  if (currentRound + 1 >= totalRounds) {
+    showResults(totalRounds);
+  } else {
+    currentRound++;
+    renderGameScreen();
+  }
+}
+
+function askEndGame() {
+  $('end-modal-text').textContent =
+    `Estás en la ronda ${currentRound+1} de ${totalRounds}. Se mostrarán los resultados con los puntajes actuales.`;
+  show('end-modal');
+}
+function closeEndModal() { hide('end-modal'); }
+function confirmEnd() {
+  hide('end-modal');
+  // save current round inputs before ending
+  selectedPlayers.forEach(p => {
+    const raw = roundInput[p];
+    const val = (raw === '' || raw === undefined || isNaN(Number(raw))) ? 0 : Number(raw);
+    scores[p][currentRound] = val;
+  });
+  showResults(currentRound + 1);
+}
+
+// ── RESULTS ───────────────────────────────────────────────────────────────────
+function showResults(roundsPlayed) {
+  $('results-sub').textContent =
+    `${roundsPlayed} ronda${roundsPlayed!==1?'s':''} jugada${roundsPlayed!==1?'s':''}`;
+
+  // sort players by total descending
+  const sorted = [...selectedPlayers].sort((a,b) => totalFor(b) - totalFor(a));
+
+  // ── TABLE ──
+  let tableHTML = `
+    <div class="t-row t-header">
+      <span class="t-pos">#</span>
+      <span class="t-name">Jugador</span>
+      ${Array.from({length:roundsPlayed},(_,i)=>`<span class="t-round">R${i+1}</span>`).join('')}
+      <span class="t-total-h">Total</span>
+    </div>`;
+
+  sorted.forEach((p, idx) => {
+    const isWinner = idx === 0;
+    const rowClass = isWinner ? 't-winner' : (idx%2===0 ? 't-even' : '');
+    const medal = idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':idx+1;
+    const roundCells = Array.from({length:roundsPlayed}, (_,i) => {
+      const v = scores[p][i];
+      const isZero = Number(v) === 0;
+      return `<span class="td-round${isZero?' zero':''}">${v}</span>`;
+    }).join('');
+    const totalClass = isWinner ? 'td-total winner-total' : 'td-total';
+    tableHTML += `
+      <div class="t-row ${rowClass}">
+        <span class="td-pos">${medal}</span>
+        <span class="td-name">${getSuit(p)} ${p}</span>
+        ${roundCells}
+        <span class="${totalClass}">${totalFor(p)}</span>
+      </div>`;
+  });
+
+  $('results-table').innerHTML = tableHTML;
+
+  // ── ZERO RANKING ──
+  const zeroRank = [...selectedPlayers]
+    .map(p => ({ name:p, zeros: zeroCount(p, roundsPlayed) }))
+    .sort((a,b) => b.zeros - a.zeros);
+  const maxZ = zeroRank[0]?.zeros || 0;
+
+  let zeroHTML = `
+    <h3 class="zero-title">🃏 Ranking de Ceros</h3>
+    <p class="zero-desc">Jugadores con más rondas en 0 puntos</p>
+    <div class="zero-list">`;
+
+  zeroRank.forEach((item, idx) => {
+    const isTop = item.zeros === maxZ && maxZ > 0;
+    const bubbles = item.zeros > 0
+      ? Array.from({length:item.zeros}, () => `<span class="zero-bubble">0</span>`).join('')
+      : `<span class="none-text">ninguno</span>`;
+    zeroHTML += `
+      <div class="zero-row${isTop?' top':''}">
+        <span class="zero-rank">${idx+1}</span>
+        <span class="zero-name">${getSuit(item.name)} ${item.name}</span>
+        <div class="zero-bubbles">${bubbles}</div>
+        <span class="zero-count">${item.zeros}×</span>
+      </div>`;
+  });
+
+  zeroHTML += '</div>';
+  $('zero-section').innerHTML = zeroHTML;
+
+  showScreen('results');
+}
+
+// ── RESET ─────────────────────────────────────────────────────────────────────
+function resetAll() {
+  selectedPlayers = [];
+  scores = {};
+  roundInput = {};
+  currentRound = 0;
+  totalRounds = 5;
+  setRounds(5);
+  renderPlayerGrid();
+  showScreen('setup');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+setRounds(5);
+renderPlayerGrid();
+showScreen('setup');
+</script>
+</body>
+</html>
